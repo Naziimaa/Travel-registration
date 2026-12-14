@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ALA-TOO — путешествия по Кыргызстану</title>
+<meta name="description" content="Туры по Кыргызстану, конструктор маршрута, аренда авто и интерактивная карта.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800;900&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<!-- ========== NAV ========== -->
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a href="#" class="logo" aria-label="ALA-TOO">
+      <svg viewBox="0 0 32 32" fill="none"><path d="M2 26 11 10l5 8 4-6 10 14H2Z" fill="#fff"/><path d="m11 10 2.6 4.2L11 13l-2.4 1.6L11 10Z" fill="#07122A"/></svg>
+      ALA-TOO
+    </a>
+    <nav class="nav-links">
+      <a href="#tours">Туры</a>
+      <a href="#builder">Конструктор</a>
+      <a href="#map-sec">Карта</a>
+      <a href="#cars">Авто</a>
+      <a href="#api">API</a>
+    </nav>
+    <div class="nav-right">
+      <a class="api-pill" href="/api-docs" target="_blank" title="Открыть Swagger"><span class="method m-get">GET</span><span class="txt">/api-docs</span></a>
+      <div id="authSlot"><button class="btn btn-white btn-sm" data-open-auth>Войти</button></div>
+    </div>
+  </div>
+  <div class="user-menu" id="userMenu"></div>
+</header>
+
+<!-- ========== HERO ========== -->
+<section class="hero" id="top">
+  <div class="hero-bg" id="heroBg"></div>
+  <div class="wrap">
+    <div class="eyebrow">Путешествия по Кыргызстану · 2027</div>
+    <h1 class="display">Горы<br><span class="outline">зовут.</span></h1>
+    <div class="hero-row">
+      <div>
+        <p class="lead">94% страны — это горы. Выберите готовый тур, соберите собственный маршрут по карте или возьмите внедорожник и езжайте сами.</p>
+        <div class="cta">
+          <a href="#tours" class="btn btn-white">Выбрать тур <span class="arrow">→</span></a>
+          <a href="#builder" class="btn btn-ghost">Собрать маршрут</a>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><b data-count="7439">0</b><span>м — пик Победы</span></div>
+        <div class="stat"><b data-count="182">0</b><span>км — длина Иссык-Куля</span></div>
+        <div class="stat"><b id="statLoc">0</b><span>мест на карте</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="scroll-hint"></div>
+</section>
+
+<div class="marquee"><div class="marquee-track" id="marquee"></div></div>
+
+<!-- ========== TOURS ========== -->
+<section class="sec sec-light" id="tours">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div>
+        <div class="eyebrow">01 — Готовые маршруты</div>
+        <h2 class="display">Туры<sup id="tourCount"></sup></h2>
+      </div>
+      <div>
+        <p style="margin-bottom:18px">Проверенные маршруты с гидом, трансфером и жильём. Выберите сложность — от прогулки до экспедиции.</p>
+        <div class="chips" id="tourFilter"></div>
+      </div>
+    </div>
+    <div class="tours-grid" id="toursGrid"></div>
+  </div>
+</section>
+
+<!-- ========== BUILDER ========== -->
+<section class="sec dark" id="builder">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div>
+        <div class="eyebrow">02 — Конструктор</div>
+        <h2 class="display">Свой<br>маршрут</h2>
+      </div>
+      <div>
+        <p class="muted" style="margin-bottom:18px">Добавляйте и убирайте локации — стоимость пересчитывается сразу. Цена указана за человека, плюс машина и гид по желанию.</p>
+        <div class="chips" id="locFilter"></div>
+      </div>
+    </div>
+    <div class="builder">
+      <div class="loc-grid" id="locGrid"></div>
+      <aside class="summary" id="summary">
+        <h3>Ваш пакет <span id="pkCount">0 мест</span></h3>
+        <div class="picked" id="picked"></div>
+        <div class="opt"><div>Путешественники<small>цена локаций × людей</small></div>
+          <div class="stepper"><button data-step="-1">−</button><span id="people">2</span><button data-step="1">+</button></div></div>
+        <div class="opt"><div>Гид-проводник<small id="guideHint">3 000 сом / день</small></div>
+          <label class="switch"><input type="checkbox" id="guide"><i></i></label></div>
+        <div class="opt"><div>Машина<small id="carHint">на всё время маршрута</small></div>
+          <select class="sel" id="carSel"><option value="">Без машины</option></select></div>
+        <div class="opt" id="driverRow" style="display:none"><div>С водителем<small id="driverHint"></small></div>
+          <label class="switch"><input type="checkbox" id="driver"><i></i></label></div>
+        <div class="opt"><div>Дата начала</div><input type="date" class="sel" id="pkDate" style="max-width:170px"></div>
+        <div class="total"><span id="pkDays">0 дней</span><b><span id="pkTotal">0</span><small>сом</small></b></div>
+        <div class="breakdown" id="breakdown"></div>
+        <button class="btn btn-navy btn-block" id="pkBook" disabled>Забронировать пакет <span class="arrow">→</span></button>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ========== MAP ========== -->
+<section class="sec map-sec dark" id="map-sec">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div>
+        <div class="eyebrow">03 — Интерактивная карта</div>
+        <h2 class="display">Карта<br>мест</h2>
+      </div>
+      <p class="muted">Наведите на точку — появятся фото, описание, высота и сложность. Клик добавляет место в ваш маршрут.</p>
+    </div>
+    <div class="map-wrap reveal">
+      <div id="map"></div>
+      <div class="map-filter chips" id="mapFilter"></div>
+      <div class="map-legend">
+        <div><span class="dot" style="background:var(--easy)"></span>Лёгкая</div>
+        <div><span class="dot" style="background:var(--mid)"></span>Средняя</div>
+        <div><span class="dot" style="background:var(--hard)"></span>Сложная</div>
+        <div><span class="dot" style="background:var(--ext)"></span>Экстрим</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== CARS ========== -->
+<section class="sec sec-light" id="cars">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div>
+        <div class="eyebrow">04 — Аренда</div>
+        <h2 class="display">Авто</h2>
+      </div>
+      <p>Внедорожники для перевалов и бродов, кроссоверы для асфальта и микроавтобус для групп. С водителем или без.</p>
+    </div>
+    <div class="cars" id="carsGrid"></div>
+  </div>
+</section>
+
+<!-- ========== API ========== -->
+<section class="sec api-sec" id="api">
+  <div class="wrap api-grid">
+    <div class="reveal">
+      <div class="eyebrow">05 — Для разработчиков</div>
+      <h2 class="display" style="font-size:clamp(44px,6vw,90px);margin:14px 0 22px">Open<br>API</h2>
+      <p class="muted" style="max-width:420px;margin-bottom:28px">Весь сайт работает через REST API. Документация Swagger позволяет нажать любой метод и выполнить его прямо в браузере.</p>
+      <a href="/api-docs" target="_blank" class="btn btn-white">Открыть Swagger <span class="arrow">↗</span></a>
+    </div>
+    <div class="api-list reveal" id="apiList"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="display foot-big">Ala-Too.</div>
+    <div class="foot-row">
+      <div>© 2026 ALA-TOO Travel · Бишкек, Кыргызстан</div>
+      <div><a href="/admin">Админ-панель</a> · <a href="/api-docs" target="_blank">Swagger</a></div>
+      <div>Фото: <a href="https://commons.wikimedia.org" target="_blank">Wikimedia Commons</a> (CC BY / CC BY-SA), карта © OpenStreetMap, CARTO</div>
+    </div>
+  </div>
+</footer>
+
+<!-- ========== MODALS ========== -->
+<div class="modal" id="detailModal"><div class="sheet"><button class="close" data-close>×</button><div id="detailBody"></div></div></div>
+
+<div class="modal" id="authModal"><div class="sheet sm"><button class="close" data-close>×</button>
+  <div class="auth">
+    <div id="authMain">
+      <h2 id="authTitle">Добро пожаловать</h2>
+      <p class="sub" id="authSub">Войдите, чтобы бронировать туры и машины.</p>
+      <div class="tabs"><button class="on" data-tab="login">Вход</button><button data-tab="register">Регистрация</button></div>
+      <form id="loginForm">
+        <input class="inp" name="email" type="email" placeholder="Email" required autocomplete="email">
+        <input class="inp" name="password" type="password" placeholder="Пароль" required autocomplete="current-password">
+        <div class="err" id="loginErr"></div>
+        <button class="btn btn-navy btn-block">Войти</button>
+      </form>
+      <form id="regForm" style="display:none">
+        <input class="inp" name="name" placeholder="Имя" required autocomplete="name">
+        <input class="inp" name="email" type="email" placeholder="Email" required autocomplete="email">
+        <input class="inp" name="password" type="password" placeholder="Пароль (мин. 6 символов)" minlength="6" required autocomplete="new-password">
+        <input class="inp" name="password2" type="password" placeholder="Повторите пароль" minlength="6" required autocomplete="new-password">
+        <div class="err" id="regErr"></div>
+        <button class="btn btn-navy btn-block">Получить код на почту</button>
+      </form>
+      <div class="or">или</div>
+      <div id="gsiBtn"></div>
+    </div>
+    <div id="authVerify" style="display:none">
+      <h2>Проверьте почту</h2>
+      <p class="sub">Мы отправили 6-значный код на <b id="vEmail"></b></p>
+      <div class="note" id="vNote" style="display:none"></div>
+      <form id="verifyForm">
+        <div class="codebox" id="codebox"></div>
+        <div class="err" id="vErr"></div>
+        <button class="btn btn-navy btn-block">Подтвердить</button>
+      </form>
+      <p style="text-align:center;margin-top:16px"><button class="link" id="resend">Отправить код ещё раз</button> · <button class="link" id="vBack">Назад</button></p>
+    </div>
+  </div>
+</div></div>
+
+<div class="modal" id="myModal"><div class="sheet" style="width:min(640px,100%)"><button class="close" data-close>×</button>
+  <div class="auth"><h2>Мои брони</h2><p class="sub">Все ваши туры, маршруты и аренды</p><div id="myList"></div></div>
+</div></div>
+
+<div class="toasts" id="toasts"></div>
+
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="/app.js"></script>
+</body>
+</html>
