@@ -159,6 +159,15 @@ function quote({ locationIds = [], people = 1, carId, carDays = 0, withDriver = 
 /* ---------------- Приложение ---------------- */
 const app = express();
 app.use(express.json({ limit: '1mb' }));
+// CORS — чтобы чужой фронтенд (другой адрес/порт) мог обращаться к этому API
+app.use((req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', req.headers.origin || '*');
+  res.setHeader('Vary', 'Origin');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
 
 function auth(required = true) {
   return (req, res, next) => {
